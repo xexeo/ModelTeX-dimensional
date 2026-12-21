@@ -1,0 +1,38 @@
+\DimFact[code=ED]{pedido}{Cliente encomenda produto}{Um item do pedido}
+\DimFact[code=ED]{entrega}{Entrega de produto}{Um item entregue}
+\DimDimension[code=HV]{cliente}{Cliente}
+\DimDimension[code=HV/CV]{produto}{Produto}
+\DimDimension[code=RP]{data}{Data}
+\DimField[role=key,code=BK]{cliente}{Identificador do cliente}
+\DimField[code=DC]{cliente}{Tipo de cliente}
+\DimField[role=key,code=BK]{produto}{Identificador do produto}
+\DimField[code=HV/CV]{produto}{Marca}
+\DimField[role=key]{data}{Dia}
+\DimField[role=degenerate,code={DD, GD}]{pedido}{N\'umero e item do pedido}
+\DimField[role=measure]{pedido}{Quantidade}
+\DimField[role=measure]{pedido}{Valor do item}
+\DimField[role=measure]{entrega}{Quantidade entregue}
+\DimUses[role=Data da entrega]{entrega}{data}
+\DimUses{entrega}{produto}
+\DimLevel{produto}{marca}{Marca}
+\DimLevel{produto}{categoria}{Categoria}
+\DimLevel{produto}{subcategoria}{Subcategoria}
+\DimRollup{produto}{marca}
+\DimRollup{produto}{subcategoria}
+\DimRollup{subcategoria}{categoria}
+\DimRecursive{categoria}{Categoria superior}
+\DimPrecedes[label={Prazo de entrega}]{pedido}{entrega}
+\DimDetail[question=Quem,dimension=cliente]{pedido}{pessoa}{Cliente}
+\DimDetail[question=O que,dimension=produto]{pedido}{item}{Produto}
+\DimDetail[question=Quando,dimension=data]{pedido}{dia}{Data do pedido}
+\DimDetail[question=Quanto]{pedido}{qtd}{Quantidade}
+\DimDetail[question=Como,code=GD]{pedido}{numero}{Pedido/item}
+\DimExample[theme=T\'ipico]{pedido}{{Ant\^onio Alves},{Su\'eter azul},{10/05/2011},{1},{101/1}}
+\DimExample[theme=Repeti\c{c}\~ao]{pedido}{{Cliente B},{Su\'eter azul},{11/05/2011},{2},{102/1}}
+\DimExample[theme=Ausente]{pedido}{{},{Su\'eter azul},{11/05/2011},{1},{103/1}}
+\DimDetail[code=BK]{cliente}{id}{ID do cliente}
+\DimDetail[code=DC]{cliente}{tipo}{Tipo de cliente}
+\DimDetail[code=X1]{cliente}{sexo}{Sexo}
+\DimDetail[code=X2]{cliente}{registro}{CNPJ}
+\DimExample[theme=Consumidor]{cliente}{{C001},{Pessoa f\'isica},{M},{}}
+\DimExample[theme=Empresa]{cliente}{{C002},{Pessoa jur\'idica},{},{Registro da empresa}}

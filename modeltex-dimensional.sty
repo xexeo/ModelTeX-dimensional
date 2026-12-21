@@ -1,0 +1,802 @@
+%% LPPL 1.3c or later. Copyright 2026 Geraldo Xexéo.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{modeltex-dimensional}[2026/12/21 v0.1.0 Dimensional models]
+\RequirePackage{modeltex-base}[2026/12/20]
+\ExplSyntaxOn
+\msg_new:nnn {dimensional} {invalid} {#1}
+\bool_new:N \l__dimensional_open_bool
+\bool_new:N \l__dimensional_valid_bool
+\prop_new:N \l__dimensional_kind_prop
+\prop_new:N \l__dimensional_label_prop
+\prop_new:N \l__dimensional_grain_prop
+\prop_new:N \l__dimensional_code_prop
+\prop_new:N \l__dimensional_owner_prop
+\prop_new:N \l__dimensional_detail_ids_prop
+\seq_new:N \l__dimensional_nodes_seq
+\seq_new:N \l__dimensional_facts_seq
+\seq_new:N \l__dimensional_dims_seq
+\seq_new:N \l__dimensional_field_seq
+\seq_new:N \l__dimensional_use_seq
+\seq_new:N \l__dimensional_rollups_seq
+\seq_new:N \l__dimensional_events_seq
+\seq_new:N \l__dimensional_details_seq
+\seq_new:N \l__dimensional_examples_seq
+\seq_new:N \l__dimensional_recursive_seq
+\seq_new:N \l__dimensional_detail_links_seq
+\tl_new:N \l__dimensional_code_tl
+\tl_new:N \l__dimensional_role_tl
+\tl_new:N \l__dimensional_question_tl
+\tl_new:N \l__dimensional_theme_tl
+\tl_new:N \l__dimensional_caption_tl
+\tl_new:N \l__dimensional_detail_target_tl
+\keys_define:nn {dimensional/metadata}
+  {
+    code .tl_set:N = \l__dimensional_code_tl,
+    question .tl_set:N = \l__dimensional_question_tl,
+    role .tl_set:N = \l__dimensional_role_tl,
+    theme .tl_set:N = \l__dimensional_theme_tl,
+    label .tl_set:N = \l__dimensional_caption_tl,
+    dimension .tl_set:N = \l__dimensional_detail_target_tl,
+    unknown .code:n =
+      {\__dimensional_error:n {Unknown~metadata~key~'\l_keys_key_str'.}}
+  }
+\cs_new_protected:Npn \__dimensional_error:n #1
+  {
+    \bool_set_false:N \l__dimensional_valid_bool
+    \msg_error:nnn {dimensional} {invalid} {#1}
+  }
+\cs_new_protected:Npn \__dimensional_with_model:n #1
+  {
+    \bool_if:NTF \l__dimensional_open_bool {#1}
+      {\__dimensional_error:n {Use~this~command~inside~dimensionalmodel.}}
+  }
+\NewDocumentEnvironment{dimensionalmodel}{}
+  {
+    \bool_set_true:N \l__dimensional_open_bool
+    \bool_set_true:N \l__dimensional_valid_bool
+    \prop_clear:N \l__dimensional_kind_prop
+    \prop_clear:N \l__dimensional_label_prop
+    \prop_clear:N \l__dimensional_grain_prop
+    \prop_clear:N \l__dimensional_code_prop
+    \prop_clear:N \l__dimensional_owner_prop
+    \prop_clear:N \l__dimensional_detail_ids_prop
+    \seq_clear:N \l__dimensional_nodes_seq
+    \seq_clear:N \l__dimensional_facts_seq
+    \seq_clear:N \l__dimensional_dims_seq
+    \seq_clear:N \l__dimensional_field_seq
+    \seq_clear:N \l__dimensional_use_seq
+    \seq_clear:N \l__dimensional_rollups_seq
+    \seq_clear:N \l__dimensional_events_seq
+    \seq_clear:N \l__dimensional_details_seq
+    \seq_clear:N \l__dimensional_examples_seq
+    \seq_clear:N \l__dimensional_recursive_seq
+    \seq_clear:N \l__dimensional_detail_links_seq
+  } {}
+\prg_new_protected_conditional:Npnn \__dimensional_new_id:Nn #1#2 {T}
+  {
+    \regex_match:nnTF {\A[A-Za-z][A-Za-z0-9_\-]*\Z} {#2}
+      {
+        \prop_if_in:NnTF #1 {#2}
+          {\__dimensional_error:n {Duplicate~identifier~'#2'.}\prg_return_false:}
+          {\prg_return_true:}
+      }
+      {\__dimensional_error:n {Invalid~identifier~'#2'.}\prg_return_false:}
+  }
+\cs_new_protected:Npn \__dimensional_node:nnnn #1#2#3#4
+  {
+    \__dimensional_with_model:n
+      {
+        \__dimensional_new_id:NnT \l__dimensional_kind_prop {#2}
+          {
+            \seq_put_right:Nn \l__dimensional_nodes_seq {#2}
+            \prop_put:Nnn \l__dimensional_kind_prop {#2}{#1}
+            \prop_put:Nnn \l__dimensional_label_prop {#2}{#3}
+            #4
+          }
+      }
+  }
+\NewDocumentCommand \DimFact {O{} m m m}
+  {
+    \__dimensional_node:nnnn {fact}{#2}{#3}
+      {
+        \keys_set:nn {dimensional/metadata}{code={},#1}
+        \prop_put:NnV \l__dimensional_code_prop {#2}\l__dimensional_code_tl
+        \prop_put:Nnn \l__dimensional_grain_prop {#2}{#4}
+        \seq_put_right:Nn \l__dimensional_facts_seq {#2}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_store_code:nn #1#2
+  {
+    \keys_set:nn {dimensional/metadata}{code={},#1}
+    \prop_put:NnV \l__dimensional_code_prop {#2}\l__dimensional_code_tl
+  }
+\NewDocumentCommand \DimDimension {O{} m m}
+  {
+    \__dimensional_node:nnnn {dimension}{#2}{#3}
+      {
+        \__dimensional_store_code:nn {#1}{#2}
+        \seq_put_right:Nn \l__dimensional_dims_seq {#2}
+        \prop_put:Nnn \l__dimensional_owner_prop {#2}{#2}
+      }
+  }
+\NewDocumentCommand \DimBridge {O{} m m}
+  {\__dimensional_node:nnnn {bridge}{#2}{#3}{\__dimensional_store_code:nn {#1}{#2}}}
+\NewDocumentCommand \DimLevel {m m m}
+  {\__dimensional_node:nnnn {level}{#2}{#3}{\prop_put:Nnn \l__dimensional_owner_prop {#2}{#1}}}
+\NewDocumentCommand \DimField {O{} m m}
+  {
+    \__dimensional_with_model:n
+      {
+        \keys_set:nn {dimensional/metadata}{role=attribute,code={},#1}
+        \seq_put_right:Ne \l__dimensional_field_seq
+          {{#2}{\exp_not:V \l__dimensional_role_tl}
+           {\exp_not:V \l__dimensional_code_tl}{\exp_not:n {#3}}}
+      }
+  }
+\NewDocumentCommand \DimUses {O{} m m}
+  {
+    \__dimensional_with_model:n
+      {
+        \keys_set:nn {dimensional/metadata}{role={},#1}
+        \seq_put_right:Ne \l__dimensional_use_seq
+          {{#2}{#3}{\exp_not:V \l__dimensional_role_tl}}
+      }
+  }
+\NewDocumentCommand \DimRollup {m m}
+  {\__dimensional_with_model:n {\seq_put_right:Nn \l__dimensional_rollups_seq {{#1}{#2}}}}
+\NewDocumentCommand \DimRecursive {m m}
+  {\__dimensional_with_model:n {\seq_put_right:Nn \l__dimensional_recursive_seq {{#1}{#2}}}}
+\NewDocumentCommand \DimPrecedes {O{} m m}
+  {
+    \__dimensional_with_model:n
+      {
+        \keys_set:nn {dimensional/metadata}{label={},#1}
+        \seq_put_right:Ne \l__dimensional_events_seq
+          {{#2}{#3}{\exp_not:V \l__dimensional_caption_tl}}
+      }
+  }
+\NewDocumentCommand \DimDetail {O{} m m m}
+  {
+    \__dimensional_with_model:n
+      {
+        \regex_match:nnTF {\A[A-Za-z][A-Za-z0-9_\-]*\Z} {#3}
+          {
+            \prop_if_in:NnTF \l__dimensional_detail_ids_prop {#2/#3}
+              {\__dimensional_error:n {Duplicate~detail~'#3'~in~'#2'.}}
+              {
+                \prop_put:Nnn \l__dimensional_detail_ids_prop {#2/#3}{}
+                \keys_set:nn {dimensional/metadata}{question={},code={},dimension={},role={#4},#1}
+                \seq_put_right:Ne \l__dimensional_details_seq
+                  {{#2}{\exp_not:V \l__dimensional_question_tl}
+                   {\exp_not:V \l__dimensional_code_tl}{\exp_not:n {#4}}}
+                \tl_if_blank:VF \l__dimensional_detail_target_tl
+                  {
+                    \seq_put_right:Ne \l__dimensional_detail_links_seq
+                      {{#2}{\exp_not:V \l__dimensional_detail_target_tl}}
+                    \seq_put_right:Ne \l__dimensional_use_seq
+                      {{#2}{\exp_not:V \l__dimensional_detail_target_tl}
+                       {\exp_not:V \l__dimensional_role_tl}}
+                  }
+              }
+          }
+          {\__dimensional_error:n {Invalid~detail~identifier~'#3'.}}
+      }
+  }
+\NewDocumentCommand \DimExample {O{} m m}
+  {
+    \__dimensional_with_model:n
+      {
+        \keys_set:nn {dimensional/metadata}{theme={},#1}
+        \seq_put_right:Ne \l__dimensional_examples_seq
+          {{#2}{\exp_not:V \l__dimensional_theme_tl}{\exp_not:n {#3}}}
+      }
+  }
+\prop_new:N \l__dimensional_col_count_prop
+\prop_new:N \l__dimensional_rollup_rank_prop
+\prop_new:N \l__dimensional_event_rank_prop
+\bool_new:N \l__dimensional_changed_bool
+\cs_new:Npn \__dimensional_kind:n #1
+  {\prop_item:Nn \l__dimensional_kind_prop {#1}}
+\cs_new_protected:Npn \__dimensional_validate_field:nnnn #1#2#3#4
+  {
+    \str_case:enF {\__dimensional_kind:n {#1}}
+      {{fact}{}{dimension}{}{bridge}{}}
+      {\__dimensional_error:n {Invalid~field~owner~'#1'.}}
+    \str_case:nnF {#2}
+      {
+        {attribute}{}{foreign}{}{key}{}
+        {measure}{\__dimensional_check_fact:n {#1}}
+        {degenerate}{\__dimensional_check_fact:n {#1}}
+      }
+      {\__dimensional_error:n {Unknown~field~role~'#2'~on~'#1'.}}
+  }
+\cs_new_protected:Npn \__dimensional_validate_use:nnn #1#2#3
+  {
+    \str_case:enF {\__dimensional_kind:n {#1}/\__dimensional_kind:n {#2}}
+      {{fact/dimension}{}{fact/bridge}{}{dimension/bridge}{}{bridge/dimension}{}}
+      {\__dimensional_error:n {Invalid~dimensional~relationship~'#1'~to~'#2'.}}
+  }
+\cs_new_protected:Npn \__dimensional_validate_rollup:nn #1#2
+  {
+    \str_if_eq:eeF {\__dimensional_kind:n {#2}/\prop_item:Nn \l__dimensional_owner_prop {#2}}
+      {level/\prop_item:Nn \l__dimensional_owner_prop {#1}}
+      {\__dimensional_error:n {Invalid~rollup~'#1'~to~'#2'.}}
+  }
+\cs_new_protected:Npn \__dimensional_check_fact:n #1
+  {
+    \str_if_eq:eeF {\__dimensional_kind:n {#1}}{fact}
+      {\__dimensional_error:n {Unknown~fact~'#1'.}}
+  }
+\cs_new_protected:Npn \__dimensional_validate_detail:nnnn #1#2#3#4
+  {
+    \str_case:enF {\__dimensional_kind:n {#1}} {{fact}{}{dimension}{}}
+      {\__dimensional_error:n {Unknown~story~table~'#1'.}}
+    \prop_put:Nne \l__dimensional_col_count_prop {#1}
+      {\int_eval:n {0\prop_item:Nn \l__dimensional_col_count_prop {#1}+1}}
+  }
+\cs_new_protected:Npn \__dimensional_validate_example:nnn #1#2#3
+  {
+    \prop_get:NnNTF \l__dimensional_col_count_prop {#1} \l_tmpa_tl
+      {
+        \int_compare:nNnF {\clist_count:n {#3}} = {\l_tmpa_tl}
+          {\__dimensional_error:n {Example~row~for~'#1'~has~the~wrong~number~of~cells.}}
+      }
+      {\__dimensional_error:n {Example~row~for~'#1'~has~no~detail~columns.}}
+  }
+\cs_new_protected:Npn \__dimensional_rank_edge:Nnn #1#2#3
+  {
+    \int_set:Nn \l_tmpa_int {1+0\prop_item:Nn #1 {#2}}
+    \int_compare:nNnT {\l_tmpa_int} > {0\prop_item:Nn #1 {#3}}
+      {
+        \bool_set_true:N \l__dimensional_changed_bool
+        \prop_put:Nne #1 {#3}{\int_use:N \l_tmpa_int}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_rank_event:Nnnn #1#2#3#4
+  {\__dimensional_rank_edge:Nnn #1{#2}{#3}}
+\cs_new_protected:Npn \__dimensional_rank:NNNn #1#2#3#4
+  {
+    \prop_clear:N #1
+    \int_step_inline:nn {\seq_count:N \l__dimensional_nodes_seq}
+      {
+        \bool_set_false:N \l__dimensional_changed_bool
+        \seq_map_inline:Nn #2 {#3 #1 ####1}
+        \bool_if:NF \l__dimensional_changed_bool {\prg_break:}
+      }
+    \bool_if:NT \l__dimensional_changed_bool
+      {\__dimensional_error:n {Cycle~in~#4~relationships.}}
+  }
+\cs_new_protected:Npn \__dimensional_validate:
+  {
+    \prop_map_inline:Nn \l__dimensional_owner_prop
+      {
+        \str_if_eq:eeF {\__dimensional_kind:n {##2}}{dimension}
+          {\__dimensional_error:n {Unknown~dimension~'##2'~for~'##1'.}}
+      }
+    \seq_map_inline:Nn \l__dimensional_field_seq {\__dimensional_validate_field:nnnn ##1}
+    \seq_map_inline:Nn \l__dimensional_use_seq {\__dimensional_validate_use:nnn ##1}
+    \seq_map_inline:Nn \l__dimensional_rollups_seq {\__dimensional_validate_rollup:nn ##1}
+    \seq_map_inline:Nn \l__dimensional_events_seq {\__dimensional_validate_event:nnn ##1}
+    \seq_map_inline:Nn \l__dimensional_recursive_seq {\__dimensional_validate_recursive:nn ##1}
+    \seq_map_inline:Nn \l__dimensional_detail_links_seq {\__dimensional_validate_detail_link:nn ##1}
+    \prop_clear:N \l__dimensional_col_count_prop
+    \seq_map_inline:Nn \l__dimensional_details_seq {\__dimensional_validate_detail:nnnn ##1}
+    \seq_map_inline:Nn \l__dimensional_examples_seq {\__dimensional_validate_example:nnn ##1}
+    \bool_if:NT \l__dimensional_valid_bool
+      {
+        \__dimensional_rank:NNNn \l__dimensional_rollup_rank_prop \l__dimensional_rollups_seq
+          \__dimensional_rank_edge:Nnn {rollup}
+        \__dimensional_rank:NNNn \l__dimensional_event_rank_prop \l__dimensional_events_seq
+          \__dimensional_rank_event:Nnnn {precedence}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_validate_event:nnn #1#2#3
+  {\__dimensional_check_fact:n {#1}\__dimensional_check_fact:n {#2}}
+\cs_new_protected:Npn \__dimensional_validate_recursive:nn #1#2
+  {
+    \prop_if_in:NnF \l__dimensional_owner_prop {#1}
+      {\__dimensional_error:n {Unknown~dimension~or~level~'#1'~for~a~recursive~relationship.}}
+  }
+\cs_new_protected:Npn \__dimensional_validate_detail_link:nn #1#2
+  {
+    \__dimensional_check_fact:n {#1}
+    \str_if_eq:eeF {\__dimensional_kind:n {#2}}{dimension}
+      {\__dimensional_error:n {Unknown~detail~dimension~'#2'~on~'#1'.}}
+  }
+\prop_new:N \l__dimensional_selected_prop
+\prop_new:N \l__dimensional_pair_prop
+\prop_new:N \l__dimensional_positions_prop
+\prop_new:N \l__dimensional_lane_prop
+\tl_new:N \l__dimensional_profile_tl
+\tl_new:N \l__dimensional_fact_tl
+\tl_new:N \l__dimensional_dimension_tl
+\tl_new:N \l__dimensional_title_tl
+\tl_new:N \l__dimensional_cell_tl
+\tl_new:N \l__dimensional_content_tl
+\tl_new:N \l__dimensional_position_tl
+\tl_new:N \l__dimensional_style_tl
+\tl_new:N \l__dimensional_arrow_tl
+\tl_new:N \l__dimensional_language_tl
+\bool_new:N \l__dimensional_mono_bool
+\int_new:N \l__dimensional_fact_index_int
+\int_new:N \l__dimensional_dim_index_int
+\int_new:N \l__dimensional_dim_total_int
+\int_new:N \l__dimensional_edge_int
+\int_new:N \l__dimensional_rank_int
+\cs_new_protected:Npn \__dimensional_position_missing:n #1
+  {\__dimensional_error:n {Missing~position~for~'#1'.}}
+\cs_new_protected:Npn \__dimensional_position:nn #1#2
+  {
+    \prop_if_in:NnTF \l__dimensional_kind_prop {#1}
+      {\prop_put:Nnn \l__dimensional_positions_prop {#1}{#2}}
+      {\__dimensional_error:n {Position~for~unknown~identifier~'#1'.}}
+  }
+\keys_define:nn {dimensional/view}
+  {
+    monochrome .bool_set:N = \l__dimensional_mono_bool,
+    monochrome .default:n = true,
+    title .tl_set:N = \l__dimensional_title_tl,
+    fact .tl_set:N = \l__dimensional_fact_tl,
+    dimension .tl_set:N = \l__dimensional_dimension_tl,
+    language .choice:,
+    language/en .code:n = {\tl_set:Nn \l__dimensional_language_tl {en}},
+    language/pt .code:n = {\tl_set:Nn \l__dimensional_language_tl {pt}},
+    positions .code:n =
+      {\keyval_parse:NNn \__dimensional_position_missing:n \__dimensional_position:nn {#1}},
+    unknown .code:n =
+      {\__dimensional_error:n {Unknown~view~key~'\l_keys_key_str'.}}
+  }
+\prg_new_conditional:Npnn \__dimensional_profile:n #1 {T,F,TF}
+  {\tl_if_eq:NnTF \l__dimensional_profile_tl {#1}{\prg_return_true:}{\prg_return_false:}}
+\cs_new_protected:Npn \__dimensional_walk_edge:nnn #1#2#3
+  {
+    \prop_if_in:NnT \l__dimensional_selected_prop {#1}
+      {
+        \prop_if_in:NnF \l__dimensional_selected_prop {#2}
+          {
+            \prop_put:Nnn \l__dimensional_selected_prop {#2}{}
+            \bool_set_true:N \l__dimensional_changed_bool
+          }
+      }
+  }
+\cs_new_protected:Npn \__dimensional_reachable:n #1
+  {
+    \prop_clear:N \l__dimensional_selected_prop
+    \prop_put:Nnn \l__dimensional_selected_prop {#1}{}
+    \int_step_inline:nn {\seq_count:N \l__dimensional_nodes_seq}
+      {
+        \bool_set_false:N \l__dimensional_changed_bool
+        \seq_map_inline:Nn \l__dimensional_use_seq {\__dimensional_walk_edge:nnn ####1}
+        \bool_if:NF \l__dimensional_changed_bool {\prg_break:}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_pick_fact:
+  {
+    \tl_if_blank:VT \l__dimensional_fact_tl
+      {\tl_set:Ne \l__dimensional_fact_tl {\seq_item:Nn \l__dimensional_facts_seq {1}}}
+    \exp_args:NV \__dimensional_check_fact:n \l__dimensional_fact_tl
+  }
+\cs_new_protected:Npn \__dimensional_pick_dimension:
+  {
+    \tl_if_blank:VT \l__dimensional_dimension_tl
+      {\tl_set:Ne \l__dimensional_dimension_tl {\seq_item:Nn \l__dimensional_dims_seq {1}}}
+    \str_if_eq:eeF {\exp_args:NV \__dimensional_kind:n \l__dimensional_dimension_tl} {dimension}
+      {\__dimensional_error:n {Unknown~dimension~'\l__dimensional_dimension_tl'.}}
+  }
+\cs_new_protected:Npn \__dimensional_pair:nnn #1#2#3
+  {
+    \prop_get:NnNTF \l__dimensional_pair_prop {#1/#2}\l__dimensional_cell_tl
+      {
+        \tl_if_blank:nF {#3}
+          {
+            \tl_if_blank:VF \l__dimensional_cell_tl {\tl_put_right:Nn \l__dimensional_cell_tl {~/~}}
+            \tl_put_right:Nn \l__dimensional_cell_tl {#3}
+            \prop_put:NnV \l__dimensional_pair_prop {#1/#2}\l__dimensional_cell_tl
+          }
+      }
+      {\prop_put:Nnn \l__dimensional_pair_prop {#1/#2}{#3}}
+  }
+\definecolor{dimensionalNavy}{HTML}{233D67}
+\definecolor{dimensionalBlue}{HTML}{E1ECFA}
+\definecolor{dimensionalTeal}{HTML}{E4F4F1}
+\definecolor{dimensionalSand}{HTML}{FFF1D8}
+\tikzset{
+  dimensional~box/.style={rectangle,draw=dimensionalNavy,rounded~corners=2pt,
+    line~width=.6pt,align=left,font=\small\sffamily,inner~sep=6pt},
+  dimensional~attribute/.style={circle,draw=dimensionalNavy,
+    align=center,font=\small\sffamily,inner~sep=3pt,minimum~size=12mm},
+  dimensional~edge~label/.style={fill=white,text=dimensionalNavy}
+}
+\ModelTeXDeclareDiagramKind{dimensional/view}{}
+\ModelTeXDeclareStyle{dimensional/fact}{fill=dimensionalBlue}
+\ModelTeXDeclareStyle{dimensional/dimension}{fill=dimensionalTeal}
+\ModelTeXDeclareStyle{dimensional/bridge}{fill=dimensionalSand,dashed}
+\ModelTeXDeclareStyle{dimensional/level}{fill=white}
+\ModelTeXDeclareStyle{dimensional/link}{draw=dimensionalNavy,line~width=.6pt}
+\cs_new_protected:Npn \__dimensional_draw_node:nnn #1#2#3
+  {
+    \tl_set:Nn \l__dimensional_style_tl {dimensional~box}
+    \__dimensional_profile:nT {dfm}
+      {\str_if_eq:eeF {\__dimensional_kind:n {#2}}{fact}
+        {\tl_set:Nn \l__dimensional_style_tl {dimensional~attribute}}}
+    \use:e
+      {\exp_not:N \modeltexMake {\exp_not:V \l__dimensional_style_tl}
+        { \exp_not:n {#1}
+          \bool_if:NT \l__dimensional_mono_bool {,draw=black,text=black,fill=white}}
+        {#2}{\exp_not:n {#3}}}
+  }
+\cs_new_protected:Npn \__dimensional_draw_edge:nnnn #1#2#3#4
+  {
+    \group_begin:
+    \modeltexLabelReset
+    \tl_set:Nn \l__dimensional_arrow_tl {-}
+    \__dimensional_profile:nT {timeline}
+      {\tl_set:Nn \l__dimensional_arrow_tl {-{Stealth[length=2mm]}}}
+    \tikzset{modeltex~label/.append~style={dimensional~edge~label}}
+    \bool_if:NT \l__dimensional_mono_bool
+      {\tikzset{modeltex~label/.append~style={text=black}}}
+    \use:e
+      {\exp_not:N \modeltexLink
+        [shared~style=dimensional/link,\exp_not:V \l__dimensional_arrow_tl,
+         \exp_not:n {#1}\bool_if:NT \l__dimensional_mono_bool {,draw=black}]
+        {#2}{#3}{\exp_not:n {#4}}}
+    \group_end:
+  }
+\cs_new_protected:Npn \__dimensional_draw_recursive:nnnn #1#2#3#4
+  {
+    \draw[draw=dimensionalNavy,dimensional~loop~ink]
+      (#2) edge[loop~above,looseness=6,-{Stealth[length=2mm]}]
+      node[above,font=\scriptsize\sffamily] {#4} (#3);
+  }
+\tikzset{dimensional~loop~ink/.style={}}
+\ModelTeXDeclareShapeMapping{dimensional/box}{\__dimensional_draw_node:nnn}
+\ModelTeXDeclareEdgeMapping{dimensional/link}{\__dimensional_draw_edge:nnnn}
+\ModelTeXDeclareEdgeMapping{dimensional/recursive}{\__dimensional_draw_recursive:nnnn}
+\cs_new:Npn \__dimensional_label:n #1
+  {\prop_item:Nn \l__dimensional_label_prop {#1}}
+\cs_new:Npn \__dimensional_tag:n #1
+  {\tl_if_blank:nF {#1} {~{\scriptsize\ttfamily [#1]}}}
+\cs_new:Npn \__dimensional_field_prefix:n #1
+  {\str_case:nn {#1}{{key}{\texttt{PK}~}{foreign}{\texttt{FK}~}}}
+\cs_new_protected:Npn \__dimensional_field_line:nnnnn #1#2#3#4#5
+  {
+    \str_if_eq:nnT {#1}{#2}
+      {
+        \__dimensional_profile:nTF {dfm}
+          {\str_if_eq:nnT {#3}{measure}{\tl_put_right:Nn \l__dimensional_content_tl {\\#5}}}
+          {
+            \tl_put_right:Nn \l__dimensional_content_tl {\\\__dimensional_field_prefix:n {#3}#5}
+            \__dimensional_profile:nT {beam}
+              {\tl_put_right:Nn \l__dimensional_content_tl {\__dimensional_tag:n {#4}}}
+          }
+      }
+  }
+\cs_new_protected:Npn \__dimensional_node_text:n #1
+  {
+    \tl_set:Nn \l__dimensional_content_tl {\textbf{\__dimensional_label:n {#1}}}
+    \__dimensional_profile:nT {beam}
+      {\tl_put_right:Nn \l__dimensional_content_tl
+        {\exp_args:Ne \__dimensional_tag:n {\prop_item:Nn \l__dimensional_code_prop {#1}}}}
+    \__dimensional_profile:nF {hierarchy}
+      {
+        \str_if_eq:eeT {\__dimensional_kind:n {#1}} {fact}
+          {
+            \tl_put_right:Nn \l__dimensional_content_tl
+              {\\{\scriptsize\itshape\prop_item:Nn \l__dimensional_grain_prop {#1}}}
+          }
+        \__dimensional_profile:nF {timeline}
+          {\seq_map_inline:Nn \l__dimensional_field_seq {\__dimensional_field_line:nnnnn {#1}##1}}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_rank_position:Nnnn #1#2#3#4
+  {
+    \int_set:Nn \l__dimensional_rank_int {0\prop_item:Nn #1 {#2}}
+    \prop_get:NeNTF \l__dimensional_lane_prop {\int_use:N \l__dimensional_rank_int} \l_tmpa_tl
+      {\int_set:Nn \l_tmpa_int {\l_tmpa_tl}}
+      {\int_zero:N \l_tmpa_int}
+    \prop_put:Nee \l__dimensional_lane_prop
+      {\int_use:N \l__dimensional_rank_int}{\int_eval:n {\l_tmpa_int+1}}
+    \tl_set:Ne \l__dimensional_position_tl
+      {(\fp_eval:n {#3+#4*\l__dimensional_rank_int},\fp_eval:n {-2.6*\l_tmpa_int})}
+  }
+\cs_new_protected:Npn \__dimensional_default_position:n #1
+  {
+    \str_case:VnF \l__dimensional_profile_tl
+      {
+        {hierarchy}{\__dimensional_rank_position:Nnnn \l__dimensional_rollup_rank_prop {#1}{0}{4.8}}
+        {timeline}{\__dimensional_rank_position:Nnnn \l__dimensional_event_rank_prop {#1}{0}{8.2}}
+      }
+      {
+        \str_case:enF {\__dimensional_kind:n {#1}}
+          {
+            {fact}
+              {
+                \tl_set:Ne \l__dimensional_position_tl
+                  {(0,\fp_eval:n {-3.2*\l__dimensional_fact_index_int})}
+                \int_incr:N \l__dimensional_fact_index_int
+              }
+            {level}
+              {\__dimensional_rank_position:Nnnn \l__dimensional_rollup_rank_prop {#1}{4}{4.8}}
+          }
+          {
+            \__dimensional_profile:nTF {constellation}
+              {
+                \tl_set:Ne \l__dimensional_position_tl
+                  {(\fp_eval:n {-6.3*(-1)^\l__dimensional_dim_index_int},
+                    \fp_eval:n {-2.8*floor(\l__dimensional_dim_index_int/2)})}
+              }
+              {
+                \fp_set:Nn \l_tmpa_fp
+                  {180+360*\l__dimensional_dim_index_int/max(1,\l__dimensional_dim_total_int)}
+                \tl_set:Ne \l__dimensional_position_tl
+                  {(\fp_eval:n {6*cosd(\l_tmpa_fp)},
+                    \fp_eval:n {max(3.1,.66*\l__dimensional_dim_total_int)*sind(\l_tmpa_fp)})}
+              }
+            \int_incr:N \l__dimensional_dim_index_int
+          }
+      }
+  }
+\cs_new_protected:Npn \__dimensional_stage_node:n #1
+  {
+    \__dimensional_default_position:n {#1}
+    \prop_get:NnNT \l__dimensional_positions_prop {#1} \l_tmpa_tl
+      {\tl_set_eq:NN \l__dimensional_position_tl \l_tmpa_tl}
+    \__dimensional_node_text:n {#1}
+    \use:e
+      {
+        \exp_not:N \ModelTeXModelElement {dimensional-#1}
+          {\__dimensional_kind:n {#1}}{\exp_not:o {\__dimensional_label:n {#1}}}
+        \exp_not:N \ModelTeXViewShape
+          [model=dimensional-#1,at={\exp_not:V \l__dimensional_position_tl},
+           shared~style=dimensional/\__dimensional_kind:n {#1}]
+          {dimensional/box}{#1}{\exp_not:V \l__dimensional_content_tl}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_next_edge:
+  {
+    \int_incr:N \l__dimensional_edge_int
+    \prop_if_in:NeT \l__dimensional_kind_prop {dimensional-edge-\int_use:N \l__dimensional_edge_int}
+      {\__dimensional_next_edge:}
+  }
+\cs_new_protected:Npn \__dimensional_stage_edge:nnn #1#2#3
+  {
+    \prop_if_in:NnT \l__dimensional_selected_prop {#1}
+      {
+        \prop_if_in:NnT \l__dimensional_selected_prop {#2}
+          {
+            \__dimensional_next_edge:
+            \use:e
+              {\exp_not:N \ModelTeXViewEdge {dimensional/link}
+                {dimensional-edge-\int_use:N \l__dimensional_edge_int}
+                {#1}{#2}{\exp_not:n {#3}}}
+          }
+      }
+  }
+\cs_new_protected:Npn \__dimensional_stage_pair:nn #1#2
+  {\__dimensional_stage_pair_aux:w #1\q_stop {#2}}
+\cs_new_protected:Npn \__dimensional_stage_pair_aux:w #1/#2\q_stop #3
+  {\__dimensional_stage_edge:nnn {#1}{#2}{#3}}
+\cs_new_protected:Npn \__dimensional_stage_recursive:nn #1#2
+  {
+    \prop_if_in:NnT \l__dimensional_selected_prop {#1}
+      {
+        \__dimensional_next_edge:
+        \use:e
+          {\exp_not:N \ModelTeXViewEdge {dimensional/recursive}
+            {dimensional-edge-\int_use:N \l__dimensional_edge_int}
+            {#1}{#1}{\exp_not:n {#2}}}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_graph_select:
+  {
+    \prop_clear:N \l__dimensional_selected_prop
+    \str_case:VnF \l__dimensional_profile_tl
+      {
+        {constellation}
+          {
+            \prop_map_inline:Nn \l__dimensional_kind_prop
+              {\str_if_eq:nnF {##2}{level}{\prop_put:Nnn \l__dimensional_selected_prop {##1}{}}}
+          }
+        {hierarchy}
+          {
+            \__dimensional_pick_dimension:
+            \prop_map_inline:Nn \l__dimensional_owner_prop
+              {\str_if_eq:VnT \l__dimensional_dimension_tl {##2}
+                {\prop_put:Nnn \l__dimensional_selected_prop {##1}{}}}
+          }
+        {timeline}
+          {\seq_map_inline:Nn \l__dimensional_facts_seq {\prop_put:Nnn \l__dimensional_selected_prop {##1}{}}}
+      }
+      {
+        \__dimensional_pick_fact:
+        \exp_args:NV \__dimensional_reachable:n \l__dimensional_fact_tl
+        \bool_lazy_or:nnT
+          {\str_if_eq_p:Vn \l__dimensional_profile_tl {snowflake}}
+          {\str_if_eq_p:Vn \l__dimensional_profile_tl {dfm}}
+          {
+            \prop_map_inline:Nn \l__dimensional_owner_prop
+              {
+                \prop_if_in:NnT \l__dimensional_selected_prop {##2}
+                  {\prop_put:Nnn \l__dimensional_selected_prop {##1}{}}
+              }
+          }
+      }
+  }
+\cs_new_protected:Npn \__dimensional_graph:
+  {
+    \__dimensional_graph_select:
+    \bool_if:NT \l__dimensional_valid_bool
+      {
+        \prop_clear:N \l__dimensional_lane_prop
+        \int_zero:N \l__dimensional_fact_index_int
+        \int_zero:N \l__dimensional_dim_index_int
+        \int_zero:N \l__dimensional_dim_total_int
+        \int_zero:N \l__dimensional_edge_int
+        \prop_map_inline:Nn \l__dimensional_selected_prop
+          {\str_case:en {\__dimensional_kind:n {##1}}
+            {{dimension}{\int_incr:N \l__dimensional_dim_total_int}
+             {bridge}{\int_incr:N \l__dimensional_dim_total_int}}}
+        \use:e
+          {\exp_not:N \begin{modeltexdiagram}
+            [kind=dimensional/view,\bool_if:NT \l__dimensional_mono_bool {monochrome}]}
+        \bool_if:NT \l__dimensional_mono_bool
+          {\tikzset{dimensional~loop~ink/.style={draw=black,text=black}}}
+        \seq_map_inline:Nn \l__dimensional_nodes_seq
+          {\prop_if_in:NnT \l__dimensional_selected_prop {##1}{\__dimensional_stage_node:n {##1}}}
+        \str_case:VnF \l__dimensional_profile_tl
+          {
+            {timeline}{\seq_map_inline:Nn \l__dimensional_events_seq {\__dimensional_stage_edge:nnn ##1}}
+            {hierarchy}
+              {
+                \seq_map_inline:Nn \l__dimensional_rollups_seq {\__dimensional_stage_edge:nnn ##1 {}}
+                \seq_map_inline:Nn \l__dimensional_recursive_seq {\__dimensional_stage_recursive:nn ##1}
+              }
+          }
+          {
+            \prop_map_inline:Nn \l__dimensional_pair_prop {\__dimensional_stage_pair:nn {##1}{##2}}
+            \seq_map_inline:Nn \l__dimensional_rollups_seq {\__dimensional_stage_edge:nnn ##1 {}}
+          }
+        \tl_if_blank:VF \l__dimensional_title_tl
+          {\ModelTeXViewAnnotation{\node[above=4pt,font=\small\bfseries\sffamily]
+            at (current~bounding~box.north) {\l__dimensional_title_tl};}}
+        \end{modeltexdiagram}
+      }
+  }
+\int_new:N \l__dimensional_columns_int
+\tl_new:N \l__dimensional_story_tl
+\cs_new:Npn \__dimensional_localize:nn #1#2
+  {\str_if_eq:VnTF \l__dimensional_language_tl {pt}{#2}{#1}}
+\cs_new_protected:Npn \__dimensional_matrix_cell:nn #1#2
+  {
+    \tl_put_right:Nn \l__dimensional_content_tl {&}
+    \prop_if_in:NnT \l__dimensional_selected_prop {#2}
+      {
+        \tl_clear:N \l__dimensional_cell_tl
+        \__dimensional_profile:nT {events}
+          {\prop_get:NnNF \l__dimensional_pair_prop {#1/#2} \l__dimensional_cell_tl
+            {\tl_clear:N \l__dimensional_cell_tl}}
+        \tl_if_blank:VTF \l__dimensional_cell_tl
+          {\tl_put_right:Nn \l__dimensional_content_tl {\textbullet}}
+          {\tl_put_right:NV \l__dimensional_content_tl \l__dimensional_cell_tl}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_matrix_row:n #1
+  {
+    \__dimensional_reachable:n {#1}
+    \tl_put_right:Nn \l__dimensional_content_tl {\__dimensional_label:n {#1}}
+    \__dimensional_profile:nT {events}
+      {\tl_put_right:Nn \l__dimensional_content_tl
+        {\exp_args:Ne \__dimensional_tag:n {\prop_item:Nn \l__dimensional_code_prop {#1}}}}
+    \seq_map_inline:Nn \l__dimensional_dims_seq {\__dimensional_matrix_cell:nn {#1}{##1}}
+    \tl_put_right:Nn \l__dimensional_content_tl {\\\hline}
+  }
+\cs_new_protected:Npn \__dimensional_matrix:
+  {
+    \int_set:Nn \l__dimensional_columns_int {1+\seq_count:N \l__dimensional_dims_seq}
+    \__dimensional_profile:nTF {events}
+      {\tl_set:Nn \l__dimensional_content_tl {\textbf{\__dimensional_localize:nn {Event}{Evento}}}}
+      {\tl_set:Nn \l__dimensional_content_tl {\textbf{\__dimensional_localize:nn {Fact}{Fato}}}}
+    \seq_map_inline:Nn \l__dimensional_dims_seq
+      {\tl_put_right:Nn \l__dimensional_content_tl {&\textbf{\__dimensional_label:n {##1}}}}
+    \tl_put_right:Nn \l__dimensional_content_tl {\\\hline}
+    \seq_map_inline:Nn \l__dimensional_facts_seq {\__dimensional_matrix_row:n {##1}}
+    \__dimensional_table:
+  }
+\cs_new_protected:Npn \__dimensional_detail_header:nnnn #1#2#3#4
+  {
+    \str_if_eq:VnT \l__dimensional_story_tl {#1}
+      {
+        \tl_put_right:Nn \l__dimensional_content_tl
+          {&\shortstack[l]{\textbf{#4}\__dimensional_tag:n {#3}
+            \tl_if_blank:nF {#2}{\\{\scriptsize\itshape #2}}}}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_example_row:nnn #1#2#3
+  {
+    \str_if_eq:VnT \l__dimensional_story_tl {#1}
+      {
+        \tl_put_right:Nn \l__dimensional_content_tl {\textit{#2}}
+        \clist_map_inline:nn {#3} {\tl_put_right:Nn \l__dimensional_content_tl {&##1}}
+        \tl_put_right:Nn \l__dimensional_content_tl {\\\hline}
+      }
+  }
+\cs_new_protected:Npn \__dimensional_event_table:
+  {
+    \tl_if_blank:VTF \l__dimensional_dimension_tl
+      {
+        \__dimensional_pick_fact:
+        \tl_set_eq:NN \l__dimensional_story_tl \l__dimensional_fact_tl
+      }
+      {
+        \tl_if_blank:VF \l__dimensional_fact_tl
+          {\__dimensional_error:n {Choose~either~fact~or~dimension~for~a~story~table.}}
+        \__dimensional_pick_dimension:
+        \tl_set_eq:NN \l__dimensional_story_tl \l__dimensional_dimension_tl
+      }
+    \prop_get:NVNTF \l__dimensional_col_count_prop \l__dimensional_story_tl \l_tmpa_tl
+      {\int_set:Nn \l__dimensional_columns_int {1+\l_tmpa_tl}}
+      {\__dimensional_error:n {Story~'\l__dimensional_story_tl'~has~no~detail~columns.}}
+    \bool_if:NT \l__dimensional_valid_bool
+      {
+        \tl_set:Nn \l__dimensional_content_tl {\textbf{\__dimensional_localize:nn {Theme}{Tema}}}
+        \tl_if_blank:VT \l__dimensional_title_tl
+          {\prop_get:NVN \l__dimensional_label_prop \l__dimensional_story_tl \l__dimensional_title_tl}
+        \seq_map_inline:Nn \l__dimensional_details_seq {\__dimensional_detail_header:nnnn ##1}
+        \tl_put_right:Nn \l__dimensional_content_tl {\\\hline}
+        \seq_map_inline:Nn \l__dimensional_examples_seq {\__dimensional_example_row:nnn ##1}
+        \__dimensional_table:
+      }
+  }
+\cs_new_protected:Npn \__dimensional_table:
+  {
+    \group_begin:
+    \bool_if:NTF \l__dimensional_mono_bool {\color{black}}{\color{dimensionalNavy}}
+    \sffamily\small
+    \renewcommand\arraystretch{1.35}
+    \use:e
+      {\exp_not:N \begin{tabular}{|*{\int_use:N \l__dimensional_columns_int}{l|}}}
+    \hline
+    \tl_if_blank:VF \l__dimensional_title_tl
+      {\multicolumn{\int_use:N \l__dimensional_columns_int}{|l|}
+        {\textbf{\l__dimensional_title_tl}}\\\hline}
+    \tl_use:N \l__dimensional_content_tl
+    \end{tabular}
+    \group_end:
+  }
+\NewDocumentCommand \DimView {O{} m}
+  {
+    \__dimensional_with_model:n
+      {
+        \group_begin:
+        \bool_set_false:N \l__dimensional_mono_bool
+        \prop_clear:N \l__dimensional_positions_prop
+        \prop_clear:N \l__dimensional_pair_prop
+        \tl_clear:N \l__dimensional_fact_tl
+        \tl_clear:N \l__dimensional_dimension_tl
+        \tl_clear:N \l__dimensional_title_tl
+        \tl_set:Nn \l__dimensional_language_tl {en}
+        \tl_set:Nn \l__dimensional_profile_tl {#2}
+        \keys_set:nn {dimensional/view}{#1}
+        \bool_if:NT \l__dimensional_valid_bool {\__dimensional_validate:}
+        \bool_if:NT \l__dimensional_valid_bool
+          {
+            \seq_map_inline:Nn \l__dimensional_use_seq {\__dimensional_pair:nnn ##1}
+            \str_case:nnF {#2}
+              {
+                {star}{\__dimensional_graph:}
+                {beam}{\__dimensional_graph:}
+                {dfm}{\__dimensional_graph:}
+                {snowflake}{\__dimensional_graph:}
+                {constellation}{\__dimensional_graph:}
+                {hierarchy}{\__dimensional_graph:}
+                {timeline}{\__dimensional_graph:}
+                {bus}{\__dimensional_matrix:}
+                {events}{\__dimensional_matrix:}
+                {beam-table}{\__dimensional_event_table:}
+              }
+              {\__dimensional_error:n {Unknown~view~profile~'#2'.}}
+          }
+        \group_end:
+      }
+  }
+\ExplSyntaxOff

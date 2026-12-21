@@ -24,17 +24,17 @@
         <p class="lead">Pacote para documentar fatos, dimensões e hierarquias de data warehouses, sobre o núcleo OMG DD 1.1 do ModelTeX.</p>
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/xexeo/ModelTeX-dimensional">GitHub</a>
-          <a class="btn btn-secondary" href="#manual">Manual</a>
+          <a class="btn btn-secondary" href="../manual.pdf">Manual</a>
           <a class="btn btn-secondary" href="#quick-reference">Referência rápida</a>
           <a class="btn btn-secondary" href="https://xexeo.github.io/ModelTeX/pt/">ModelTeX</a>
         </div>
-        <div class="badges"><span class="badge wip">Em desenvolvimento</span></div>
+        <div class="badges"><span class="badge stable">v0.1.0 · OMG DD 1.1</span></div>
       </div>
     </section>
 
     <section class="alt" id="overview">
       <div class="wrap">
-        <h2 class="sec-title">Escopo previsto</h2>
+        <h2 class="sec-title">Vistas do modelo</h2>
         <div class="cards-3">
           <article class="card"><h3>Esquemas lógicos</h3><p>Estrela, floco de neve e constelação de fatos, com dimensões compartilhadas e tabelas ponte.</p></article>
           <article class="card"><h3>Modelo conceitual</h3><p>Dimensional Fact Model (DFM), com fatos, medidas e hierarquias de dimensões.</p></article>
@@ -43,17 +43,83 @@
       </div>
     </section>
 
-    <section id="manual">
+    <section id="examples">
       <div class="wrap">
-        <h2 class="sec-title">Manual</h2>
-        <p>O manual está em preparação. A documentação acompanhará o primeiro lançamento do pacote.</p>
+        <h2 class="sec-title">Exemplos do livro</h2>
+        <p class="sec-sub">O caso Cliente encomenda produto gera as vistas de Kimball e BEAM* a partir da mesma descrição. O caso Saldo em conta mostra o uso de uma tabela ponte para vários correntistas.</p>
+        <p>A tabela da dimensão Cliente mostra atributos exclusivos. A carta de hierarquia de Produto mostra uma categoria recursiva, seguindo a convenção ilustrada no exemplo de mapa hierárquico dos autores.</p>
+        <div class="cards-2">
+          <article class="card">
+            <h3>Estrela de Kimball</h3>
+            <div class="fig"><a href="../ex-star.png"><img src="../ex-star.png" alt="Estrela de Kimball" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Estrela aumentada BEAM* em preto e branco</h3>
+            <div class="fig"><a href="../ex-beam.png"><img src="../ex-beam.png" alt="Estrela aumentada BEAM* em preto e branco" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Tabela de evento BEAM*</h3>
+            <div class="fig"><a href="../ex-event-table.png"><img src="../ex-event-table.png" alt="Tabela de evento BEAM*" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Tabela de dimensão BEAM*</h3>
+            <div class="fig"><a href="../ex-dimension-table.png"><img src="../ex-dimension-table.png" alt="Tabela de dimensão BEAM*" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Matriz de eventos BEAM*</h3>
+            <div class="fig"><a href="../ex-event-matrix.png"><img src="../ex-event-matrix.png" alt="Matriz de eventos BEAM*" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Carta de hierarquia BEAM*</h3>
+            <div class="fig"><a href="../ex-hierarchy.png"><img src="../ex-hierarchy.png" alt="Carta de hierarquia BEAM*" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Linha do tempo BEAM*</h3>
+            <div class="fig"><a href="../ex-timeline.png"><img src="../ex-timeline.png" alt="Linha do tempo BEAM*" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Dimensional Fact Model</h3>
+            <div class="fig"><a href="../ex-dfm.png"><img src="../ex-dfm.png" alt="Dimensional Fact Model" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Constelação de fatos com tabela ponte</h3>
+            <div class="fig"><a href="../ex-constellation.png"><img src="../ex-constellation.png" alt="Constelação de fatos com tabela ponte" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Esquema floco de neve</h3>
+            <div class="fig"><a href="../ex-snowflake.png"><img src="../ex-snowflake.png" alt="Esquema floco de neve" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Matriz de barramento de Kimball</h3>
+            <div class="fig"><a href="../ex-bus-matrix.png"><img src="../ex-bus-matrix.png" alt="Matriz de barramento de Kimball" loading="lazy"></a></div>
+          </article>
+        </div>
       </div>
     </section>
 
     <section class="alt" id="quick-reference">
       <div class="wrap">
         <h2 class="sec-title">Referência rápida</h2>
-        <p>A descrição parte do grão do fato (o que uma linha representa), das medidas e das dimensões associadas. As vistas previstas reutilizam esses elementos conforme a notação. A referência de comandos LaTeX está em preparação.</p>
+        <p>Declare o grão, as medidas e as dimensões uma vez. O detalhe com <code>dimension=customer</code> também registra o relacionamento usado nas estrelas e nas matrizes.</p>
+        <pre><code>\usepackage{modeltex-dimensional}
+\begin{dimensionalmodel}
+  \DimFact[code=ED]{order}{Customer orders product}{One order line}
+  \DimDimension[code=HV]{customer}{Customer}
+  \DimField[role=key,code=BK]{customer}{Customer ID}
+  \DimField[role=measure]{order}{Quantity}
+  \DimDetail[question=Who,dimension=customer]{order}{buyer}{Customer}
+  \DimExample[theme=Typical]{order}{{Customer A}}
+
+  \DimView{star}
+  \DimView[monochrome]{beam}
+  \DimView{beam-table}
+\end{dimensionalmodel}</code></pre>
+        <p>Com <code>dimensional-order-model.tex</code> carregado dentro de <code>dimensionalmodel</code>, estas chamadas geram os cinco artefatos BEAM*.</p>
+        <pre><code>\DimView[language=pt,fact=pedido]{beam-table}
+\DimView[dimension=produto]{hierarchy}
+\DimView{timeline}
+\DimView[language=pt]{events}
+\DimView[monochrome]{beam}</code></pre>
       </div>
     </section>
 
@@ -65,7 +131,9 @@
           <li><a href="https://doi.org/10.1142/S0218843098000118" target="_blank" rel="noopener">Golfarelli, Maio &amp; Rizzi · The Dimensional Fact Model (1998)</a></li>
           <li><a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/books/data-warehouse-dw-toolkit/" target="_blank" rel="noopener">Kimball &amp; Ross · The Data Warehouse Toolkit</a></li>
           <li><a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/" target="_blank" rel="noopener">Kimball Group · Dimensional Modeling Techniques</a></li>
-          <li><a href="https://agiledatawarehouse.com/" target="_blank" rel="noopener">Corr &amp; Stagnitto · Agile Data Warehouse Design (BEAM*)</a></li>
+          <li><a href="https://modelstorming.com/templates" target="_blank" rel="noopener">Corr &amp; Stagnitto · BEAM* templates</a></li>
+          <li><a href="https://modelstorming.com/s/BEAM_Reference_Card.pdf" target="_blank" rel="noopener">BEAM* Reference Card</a></li>
+          <li><a href="https://modelstorming.com/hierarchy-map" target="_blank" rel="noopener">Hierarchy Map Pattern</a></li>
         </ul>
       </div>
     </section>

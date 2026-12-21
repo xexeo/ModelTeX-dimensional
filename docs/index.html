@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dimensional Modeling for LaTeX and TikZ · ModelTeX-dimensional</title>
-  <meta name="description" content="A package for documenting data warehouse facts, dimensions, and hierarchies on the ModelTeX OMG DD 1.1 core.">
+  <meta name="description" content="Document data warehouse facts, dimensions, and hierarchies in LaTeX and TikZ.">
   <meta name="author" content="Geraldo Xexéo">
   <link rel="alternate" hreflang="en" href="https://xexeo.github.io/ModelTeX-dimensional/">
   <link rel="alternate" hreflang="pt-BR" href="https://xexeo.github.io/ModelTeX-dimensional/pt/">
@@ -21,20 +21,20 @@
         </span></div>
         <div class="hero-logo-wrap"><img class="hero-logo" src="logo.svg" alt="ModelTeX-dimensional"></div>
         <h1>Dimensional Modeling for LaTeX and TikZ</h1>
-        <p class="lead">A package for documenting data warehouse facts, dimensions, and hierarchies on the ModelTeX OMG DD 1.1 core.</p>
+        <p class="lead">Document data warehouse facts, dimensions, and hierarchies in LaTeX and TikZ.</p>
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/xexeo/ModelTeX-dimensional">GitHub</a>
-          <a class="btn btn-secondary" href="#manual">Manual</a>
+          <a class="btn btn-secondary" href="manual.pdf">Manual</a>
           <a class="btn btn-secondary" href="#quick-reference">Quick Reference</a>
           <a class="btn btn-secondary" href="https://xexeo.github.io/ModelTeX/">ModelTeX</a>
         </div>
-        <div class="badges"><span class="badge wip">In development</span></div>
+        <div class="badges"><span class="badge stable">v0.1.0 · OMG DD 1.1</span></div>
       </div>
     </section>
 
     <section class="alt" id="overview">
       <div class="wrap">
-        <h2 class="sec-title">Planned Scope</h2>
+        <h2 class="sec-title">Model Views</h2>
         <div class="cards-3">
           <article class="card"><h3>Logical schemas</h3><p>Star, snowflake, and fact constellation schemas, with shared dimensions and bridge tables.</p></article>
           <article class="card"><h3>Conceptual model</h3><p>Dimensional Fact Model (DFM) views of facts, measures, and dimension hierarchies.</p></article>
@@ -43,17 +43,83 @@
       </div>
     </section>
 
-    <section id="manual">
+    <section id="examples">
       <div class="wrap">
-        <h2 class="sec-title">Manual</h2>
-        <p>The manual is in preparation and will accompany the first package release.</p>
+        <h2 class="sec-title">Examples from the Book</h2>
+        <p class="sec-sub">The customer-order case generates Kimball and BEAM* views from the same model. The account-balance case shows a bridge table for joint account holders.</p>
+        <p>The customer dimension table shows mutually exclusive attributes. The product hierarchy shows a recursive category using the convention illustrated in the authors’ hierarchy map example.</p>
+        <div class="cards-2">
+          <article class="card">
+            <h3>Kimball star</h3>
+            <div class="fig"><a href="ex-star.png"><img src="ex-star.png" alt="Kimball star" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Black-and-white BEAM* enhanced star</h3>
+            <div class="fig"><a href="ex-beam.png"><img src="ex-beam.png" alt="Black-and-white BEAM* enhanced star" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>BEAM* event table</h3>
+            <div class="fig"><a href="ex-event-table.png"><img src="ex-event-table.png" alt="BEAM* event table" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>BEAM* dimension table</h3>
+            <div class="fig"><a href="ex-dimension-table.png"><img src="ex-dimension-table.png" alt="BEAM* dimension table" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>BEAM* event matrix</h3>
+            <div class="fig"><a href="ex-event-matrix.png"><img src="ex-event-matrix.png" alt="BEAM* event matrix" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>BEAM* hierarchy chart</h3>
+            <div class="fig"><a href="ex-hierarchy.png"><img src="ex-hierarchy.png" alt="BEAM* hierarchy chart" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>BEAM* timeline</h3>
+            <div class="fig"><a href="ex-timeline.png"><img src="ex-timeline.png" alt="BEAM* timeline" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Dimensional Fact Model</h3>
+            <div class="fig"><a href="ex-dfm.png"><img src="ex-dfm.png" alt="Dimensional Fact Model" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Fact constellation with a bridge table</h3>
+            <div class="fig"><a href="ex-constellation.png"><img src="ex-constellation.png" alt="Fact constellation with a bridge table" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Snowflake schema</h3>
+            <div class="fig"><a href="ex-snowflake.png"><img src="ex-snowflake.png" alt="Snowflake schema" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Kimball bus matrix</h3>
+            <div class="fig"><a href="ex-bus-matrix.png"><img src="ex-bus-matrix.png" alt="Kimball bus matrix" loading="lazy"></a></div>
+          </article>
+        </div>
       </div>
     </section>
 
     <section class="alt" id="quick-reference">
       <div class="wrap">
         <h2 class="sec-title">Quick Reference</h2>
-        <p>Start with the fact grain (what one row represents), measures, and associated dimensions. The planned views reuse these elements where applicable. The LaTeX command reference is in preparation.</p>
+        <p>Declare the grain, measures, and dimensions once. The detail with <code>dimension=customer</code> also registers the relationship used by the stars and matrices.</p>
+        <pre><code>\usepackage{modeltex-dimensional}
+\begin{dimensionalmodel}
+  \DimFact[code=ED]{order}{Customer orders product}{One order line}
+  \DimDimension[code=HV]{customer}{Customer}
+  \DimField[role=key,code=BK]{customer}{Customer ID}
+  \DimField[role=measure]{order}{Quantity}
+  \DimDetail[question=Who,dimension=customer]{order}{buyer}{Customer}
+  \DimExample[theme=Typical]{order}{{Customer A}}
+
+  \DimView{star}
+  \DimView[monochrome]{beam}
+  \DimView{beam-table}
+\end{dimensionalmodel}</code></pre>
+        <p>With <code>dimensional-order-model.tex</code> loaded inside <code>dimensionalmodel</code>, these calls render the five BEAM* artifacts.</p>
+        <pre><code>\DimView[fact=pedido]{beam-table}
+\DimView[dimension=produto]{hierarchy}
+\DimView{timeline}
+\DimView{events}
+\DimView[monochrome]{beam}</code></pre>
       </div>
     </section>
 
@@ -65,7 +131,9 @@
           <li><a href="https://doi.org/10.1142/S0218843098000118" target="_blank" rel="noopener">Golfarelli, Maio &amp; Rizzi · The Dimensional Fact Model (1998)</a></li>
           <li><a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/books/data-warehouse-dw-toolkit/" target="_blank" rel="noopener">Kimball &amp; Ross · The Data Warehouse Toolkit</a></li>
           <li><a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/" target="_blank" rel="noopener">Kimball Group · Dimensional Modeling Techniques</a></li>
-          <li><a href="https://agiledatawarehouse.com/" target="_blank" rel="noopener">Corr &amp; Stagnitto · Agile Data Warehouse Design (BEAM*)</a></li>
+          <li><a href="https://modelstorming.com/templates" target="_blank" rel="noopener">Corr &amp; Stagnitto · BEAM* templates</a></li>
+          <li><a href="https://modelstorming.com/s/BEAM_Reference_Card.pdf" target="_blank" rel="noopener">BEAM* Reference Card</a></li>
+          <li><a href="https://modelstorming.com/hierarchy-map" target="_blank" rel="noopener">Hierarchy Map Pattern</a></li>
         </ul>
       </div>
     </section>
