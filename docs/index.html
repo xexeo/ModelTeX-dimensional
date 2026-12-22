@@ -28,7 +28,7 @@
           <a class="btn btn-secondary" href="#quick-reference">Quick Reference</a>
           <a class="btn btn-secondary" href="https://xexeo.github.io/ModelTeX/">ModelTeX</a>
         </div>
-        <div class="badges"><span class="badge stable">v0.1.0 · OMG DD 1.1</span></div>
+        <div class="badges"><span class="badge stable">v0.2.1 · OMG DD 1.1</span></div>
       </div>
     </section>
 
@@ -47,7 +47,7 @@
       <div class="wrap">
         <h2 class="sec-title">Examples from the Book</h2>
         <p class="sec-sub">The customer-order case generates Kimball and BEAM* views from the same model. The account-balance case shows a bridge table for joint account holders.</p>
-        <p>The customer dimension table shows mutually exclusive attributes. The product hierarchy shows a recursive category using the convention illustrated in the authors’ hierarchy map example.</p>
+        <p>The BEAM* charts show Product levels on a vertical stem and alternate calendar and fiscal rollups for Date. The event matrix groups workshop details by question and distinguishes references, creations, and stakeholder roles.</p>
         <div class="cards-2">
           <article class="card">
             <h3>Kimball star</h3>
@@ -70,8 +70,12 @@
             <div class="fig"><a href="ex-event-matrix.png"><img src="ex-event-matrix.png" alt="BEAM* event matrix" loading="lazy"></a></div>
           </article>
           <article class="card">
-            <h3>BEAM* hierarchy chart</h3>
-            <div class="fig"><a href="ex-hierarchy.png"><img src="ex-hierarchy.png" alt="BEAM* hierarchy chart" loading="lazy"></a></div>
+            <h3>BEAM* Product hierarchy</h3>
+            <div class="fig"><a href="ex-hierarchy.png"><img src="ex-hierarchy.png" alt="BEAM* Product hierarchy with level ticks" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>BEAM* calendar and fiscal hierarchy</h3>
+            <div class="fig"><a href="ex-calendar.png"><img src="ex-calendar.png" alt="Two rollup paths from Date, calendar and fiscal" loading="lazy"></a></div>
           </article>
           <article class="card">
             <h3>BEAM* timeline</h3>
@@ -97,6 +101,49 @@
       </div>
     </section>
 
+    <section id="olap-cubes">
+      <div class="wrap">
+        <h2 class="sec-title">OLAP Data Cubes</h2>
+        <p class="sec-sub">New in v0.2.1: cubes with a true projection, slice, dice, drill-down, roll-up, pivot, and minicubes.</p>
+        <p>A cube uses the same dimensions, levels, and rollups as the stars. <code>\DimView[cube=...]{cube}</code> draws it with a uniform-scale projection and hidden faces; <code>fork</code> adds the textbook brackets around each axis, and <code>expand</code> replaces any of the eight cells by a minicube, as in a drill-down.</p>
+        <div class="cards-2">
+          <article class="card">
+            <h3>Cube with values and forks</h3>
+            <div class="fig"><a href="ex-olap-cube.png"><img src="ex-olap-cube.png" alt="OLAP cube with cell values" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Dice with the source cube dashed (<code>ghost</code>)</h3>
+            <div class="fig"><a href="ex-olap-dice.png"><img src="ex-olap-dice.png" alt="Dice of a cube" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Drill-down shown as a minicube</h3>
+            <div class="fig"><a href="ex-olap-drill.png"><img src="ex-olap-drill.png" alt="Drill-down minicube" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Black and white (<code>monochrome</code>)</h3>
+            <div class="fig"><a href="ex-olap-mono.png"><img src="ex-olap-mono.png" alt="Black-and-white drill-down cube" loading="lazy"></a></div>
+          </article>
+          <article class="card">
+            <h3>Concept hierarchies</h3>
+            <div class="fig"><a href="ex-olap-hier.png"><img src="ex-olap-hier.png" alt="Concept hierarchies of date and store" loading="lazy"></a></div>
+          </article>
+          <article class="card" style="grid-column:1/-1">
+            <h3>A minicube in each of the eight cells (translucent faces)</h3>
+            <div class="fig"><a href="ex-olap-octants.png"><img src="ex-olap-octants.png" alt="Minicube in each of the eight cells" loading="lazy"></a></div>
+          </article>
+        </div>
+        <pre><code>\DimMember{loja}{cidade}{Curitiba}   \DimMember{loja}{cidade}{S\~ao Paulo}
+\DimCube{vendas}{loja/cidade, data/mes, produto/categoria}{Vendas}
+\DimCell{vendas}{Curitiba,janeiro,chinelos}{120}
+\OlapDice{dado}{vendas}{loja=S\~ao Paulo; data=janeiro}
+\OlapDrillDown{detalhe}{dado}{loja}{bairro}   % also \OlapSlice, \OlapRollUp, \OlapPivot
+
+\DimView[cube=vendas,values,fork]{cube}
+\DimView[cube=dado,ghost,monochrome]{cube}
+\DimView[cube=vendas,expand={S\~ao Paulo/fevereiro/sapatos=detalhe}]{cube}</code></pre>
+      </div>
+    </section>
+
     <section class="alt" id="quick-reference">
       <div class="wrap">
         <h2 class="sec-title">Quick Reference</h2>
@@ -115,7 +162,7 @@
   \DimView{beam-table}
 \end{dimensionalmodel}</code></pre>
         <p>With <code>dimensional-order-model.tex</code> loaded inside <code>dimensionalmodel</code>, these calls render the five BEAM* artifacts.</p>
-        <pre><code>\DimView[fact=pedido]{beam-table}
+        <pre><code>\DimView[fact=pedido,complete]{beam-table}
 \DimView[dimension=produto]{hierarchy}
 \DimView{timeline}
 \DimView{events}
@@ -134,6 +181,7 @@
           <li><a href="https://modelstorming.com/templates" target="_blank" rel="noopener">Corr &amp; Stagnitto · BEAM* templates</a></li>
           <li><a href="https://modelstorming.com/s/BEAM_Reference_Card.pdf" target="_blank" rel="noopener">BEAM* Reference Card</a></li>
           <li><a href="https://modelstorming.com/hierarchy-map" target="_blank" rel="noopener">Hierarchy Map Pattern</a></li>
+          <li><a href="https://doi.org/10.1023/A:1009726021843" target="_blank" rel="noopener">Gray et al. · Data Cube: A Relational Aggregation Operator (DOI)</a></li>
         </ul>
       </div>
     </section>
