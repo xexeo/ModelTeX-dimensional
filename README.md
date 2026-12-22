@@ -2,7 +2,7 @@
 
 # ModelTeX-dimensional
 
-**v0.2.0**
+**v0.2.1**
 
 Dimensional models for data warehouses in LaTeX and TikZ, with the [ModelTeX](https://xexeo.github.io/ModelTeX/) OMG DD 1.1 core.
 
@@ -14,7 +14,7 @@ The examples adapt the customer-order and joint-account cases in Geraldo Xexéo'
 
 ## OLAP cubes (v0.2.0)
 
-`\DimMember`, `\DimCube` and `\DimCell` describe a cube over the same dimensions and levels as the stars; `\DimView[cube=id]{cube}` draws it with a true projection (view angles, optional perspective, hidden faces). `\OlapSlice`, `\OlapDice`, `\OlapDrillDown`, `\OlapRollUp` and `\OlapPivot` return new cubes, and `expand={m/m/m=cube}` replaces any cell by a minicube. Keys: `view az`, `view el`, `perspective`, `see through`, `ghost`, `values`, `divisions`, `cell fill`, `expand order`, `monochrome`. The manual shows all eight minicube positions and a black-and-white example; the concept hierarchies use the existing `hierarchy` view. Tests: `modeltex-dimensional-olap-tests.tex`.
+`\DimMember`, `\DimCube` and `\DimCell` describe a cube over the same dimensions and levels as the stars; `\DimView[cube=id]{cube}` draws it with a true projection (view angles, optional perspective, hidden faces). `\OlapSlice`, `\OlapDice`, `\OlapDrillDown`, `\OlapRollUp` and `\OlapPivot` return new cubes, and `expand={m/m/m=cube}` replaces any cell by a minicube. Keys: `view az`, `view el`, `perspective`, `see through`, `ghost`, `values`, `divisions`, `cell fill`, `expand order`, `monochrome`, plus `fork` (textbook-style brackets around each axis, off by default) and `label style=outside|attached|sloped|inline`. The manual shows all eight minicube positions and a black-and-white example; the concept hierarchies use the existing `hierarchy` view. Tests: `modeltex-dimensional-olap-tests.tex`.
 
 ## Build and verify
 

@@ -2,7 +2,7 @@
 
 %% LPPL 1.3c or later. Copyright 2026 Geraldo Xexéo.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{modeltex-dimensional}[2026/12/22 v0.2.0 Dimensional models]
+\ProvidesPackage{modeltex-dimensional}[2026/12/22 v0.2.1 Dimensional models]
 \RequirePackage{modeltex-base}[2026/12/20]
 \RequirePackage{amssymb}
 \ExplSyntaxOn
@@ -1101,6 +1101,10 @@
 \tl_new:N \l__dimensional_edge_style_tl
 \tl_new:N \l__dimensional_ink_tl
 \tl_new:N \l__dimensional_anchor_tl
+\tl_new:N \l__dimensional_labelstyle_tl
+\tl_set:Nn \l__dimensional_labelstyle_tl {outside}
+\bool_new:N \l__dimensional_title_bool
+\bool_new:N \l__dimensional_fork_bool
 \tl_new:N \l__dimensional_draw_tl
 \int_new:N \l__dimensional_axis_int
 \int_new:N \l__dimensional_found_int
@@ -2018,13 +2022,53 @@
       {\fp_compare:nT {\l__dimensional_ox_fp > 0.35} {\tl_put_right:Nn \l__dimensional_anchor_tl {~west}}}
     \tl_if_empty:NT \l__dimensional_anchor_tl {\tl_set:Nn \l__dimensional_anchor_tl {center}}
   }
+\cs_new:Npn \__dimensional_slope:
+  {
+    \fp_eval:n
+      {
+        atand(\l__dimensional_oy_fp, \l__dimensional_ox_fp) - 90
+        + 180 * (atand(\l__dimensional_oy_fp, \l__dimensional_ox_fp) - 90 < -90)
+        - 180 * (atand(\l__dimensional_oy_fp, \l__dimensional_ox_fp) - 90 > 90)
+      }
+  }
+\cs_new:Npn \__dimensional_moff:
+  {
+    \bool_if:NTF \l__dimensional_fork_bool {12pt}
+      {
+        \str_case:VnF \l__dimensional_labelstyle_tl
+          { {attached}{2.5pt} {sloped}{6pt} {inline}{0pt} }
+          {7pt}
+      }
+  }
+\cs_new:Npn \__dimensional_toff:n #1
+  {
+    \str_case:VnF \l__dimensional_labelstyle_tl
+      { {sloped}{\bool_if:NTF \l__dimensional_fork_bool {25pt}{16pt}} {inline}{12pt} }
+      {
+        \fp_eval:n
+          {
+            \str_if_eq:VnTF \l__dimensional_labelstyle_tl {attached} {6} {10}
+            + \dim_to_fp:n {\dim_use:c {l__dimensional_lw_#1_dim}}*abs(\l__dimensional_ox_fp)
+            + 9*abs(\l__dimensional_oy_fp)
+          }pt
+      }
+  }
 \cs_new_protected:Npn \__dimensional_label_at:nnn #1#2#3
   {
+    \str_case:VnTF \l__dimensional_labelstyle_tl
+      { {sloped}{\tl_set:Nn \l_tmpa_tl {anchor=center,rotate=\__dimensional_slope:,inner~sep=0pt,font=\scriptsize\sffamily}}
+        {inline}{
+          \bool_if:NTF \l__dimensional_title_bool
+            {\tl_set:Nn \l_tmpa_tl {anchor=center,rotate=\__dimensional_slope:,inner~sep=0pt,font=\scriptsize\sffamily}}
+            {\tl_set:Nn \l_tmpa_tl {anchor=center,rotate=\__dimensional_slope:,inner~sep=1.5pt,fill=white,font=\scriptsize\sffamily}}} }
+      {}
+      {\tl_set:Nx \l_tmpa_tl {anchor=\l__dimensional_anchor_tl,inner~sep=0pt}}
     \use:e
       {
         \exp_not:N \node
-          [anchor=\l__dimensional_anchor_tl,inner~sep=0pt,text=\l__dimensional_ink_tl,
-           font=\exp_not:N \footnotesize \exp_not:N \sffamily #3]
+          [text=\l__dimensional_ink_tl,
+           font=\exp_not:N \footnotesize \exp_not:N \sffamily #3,
+           \exp_not:V \l_tmpa_tl]
           at (\fp_to_dim:n {\l__dimensional_px_fp + #1 * \l__dimensional_ox_fp},
               \fp_to_dim:n {\l__dimensional_py_fp + #1 * \l__dimensional_oy_fp})
           {\exp_not:n {#2}};
@@ -2043,25 +2087,62 @@
           }
       }
   }
+\cs_new:Npn \__dimensional_off_pt:n #1
+  {
+    (\fp_to_dim:n {\l__dimensional_px_fp + #1 * \l__dimensional_ox_fp},
+     \fp_to_dim:n {\l__dimensional_py_fp + #1 * \l__dimensional_oy_fp})
+  }
+\cs_new_protected:Npn \__dimensional_fork_draw:nn #1#2
+  {
+    \int_step_inline:nnn {0}{#2}
+      {
+        \__dimensional_set_p:nn {#1}{##1*\__dimensional_int:nn{n}{#1}/#2}
+        \use:e
+          {
+            \exp_not:N \draw [color=\l__dimensional_ink_tl,line~width=.4pt]
+              \__dimensional_off_pt:n {8pt} -- \__dimensional_off_pt:n {5pt};
+          }
+      }
+    \__dimensional_set_p:nn {#1}{0}
+    \tl_set:Nx \l_tmpa_tl {\__dimensional_off_pt:n {8pt}}
+    \__dimensional_set_p:nn {#1}{\__dimensional_int:nn{n}{#1}}
+    \use:e
+      {
+        \exp_not:N \draw [color=\l__dimensional_ink_tl,line~width=.4pt]
+          \exp_not:V \l_tmpa_tl -- \__dimensional_off_pt:n {8pt};
+      }
+    \__dimensional_set_p:nn {#1}{\__dimensional_int:nn{n}{#1}/2}
+    \use:e
+      {
+        \exp_not:N \draw [color=\l__dimensional_ink_tl,line~width=.4pt]
+          \__dimensional_off_pt:n {8pt} -- \__dimensional_off_pt:n {17pt};
+      }
+  }
 \cs_new_protected:Npn \__dimensional_axis_labels:n #1
   {
     \tl_if_empty:cF {l__dimensional_ax_dim_#1_tl}
       {
         \__dimensional_axis_frame:n {#1}
+        \bool_if:NT \l__dimensional_fork_bool
+          {
+            \tl_set:Nn \l__dimensional_labelstyle_tl {sloped}
+            \__dimensional_fork_draw:nn {#1} {\tl_count:c {l__dimensional_ax_mem_#1_tl}}
+          }
         \int_zero:N \l__dimensional_index_int
         \exp_args:Nc \tl_map_inline:Nn {l__dimensional_ax_mem_#1_tl}
           {
             \int_incr:N \l__dimensional_index_int
             \__dimensional_set_p:nn {#1}
               {(\l__dimensional_index_int - .5)*\__dimensional_int:nn{n}{#1}/\tl_count:c {l__dimensional_ax_mem_#1_tl}}
-            \__dimensional_label_at:nnn {7pt}{##1}{}
+            \__dimensional_label_at:nnn {\__dimensional_moff:}{##1}{}
           }
         \__dimensional_set_p:nn {#1}{\__dimensional_int:nn{n}{#1}/2}
         \tl_set_eq:Nc \l_tmpa_tl {l__dimensional_ax_level_#1_tl}
         \prop_get:NVNF \l__dimensional_label_prop \l_tmpa_tl \l_tmpb_tl {\tl_set_eq:NN \l_tmpb_tl \l_tmpa_tl}
-        \__dimensional_label_at:nnn
-          {\fp_eval:n {10 + \dim_to_fp:n {\dim_use:c {l__dimensional_lw_#1_dim}}*abs(\l__dimensional_ox_fp) + 9*abs(\l__dimensional_oy_fp)}pt}
+        \bool_set_true:N \l__dimensional_title_bool
+        \__dimensional_label_at:nnn {\__dimensional_toff:n {#1}}
           {\textbf{\l_tmpb_tl}}{}
+        \bool_set_false:N \l__dimensional_title_bool
       }
   }
 \keys_define:nn {dimensional/view}
@@ -2079,6 +2160,10 @@
     values .default:n = true,
     expand .code:n =
       {\keyval_parse:NNn \__dimensional_expand_missing:n \__dimensional_expand:nn {#1}},
+    fork .bool_set:N = \l__dimensional_fork_bool,
+    fork .default:n = true,
+    label~style .choices:nn = {outside,attached,sloped,inline}
+      {\tl_set_eq:NN \l__dimensional_labelstyle_tl \l_keys_choice_tl},
     cell~fill .tl_set:N = \l__dimensional_fillcolor_tl,
     expand~order .choice:,
     expand~order/natural .code:n = {\bool_set_false:N \l__dimensional_top_bool},
@@ -2108,6 +2193,8 @@
     \prop_clear:N \l__dimensional_expand_prop
     \prop_clear:N \l__dimensional_div_prop
     \tl_clear:N \l__dimensional_fillcolor_tl
+    \tl_set:Nn \l__dimensional_labelstyle_tl {outside}
+    \bool_set_false:N \l__dimensional_fork_bool
     \bool_set_false:N \l__dimensional_top_bool
     \seq_clear:N \l__dimensional_pending_seq
     \bool_set_false:N \l__dimensional_custom_bool

@@ -270,6 +270,18 @@
   {\OlapFail{Expanded~cells~leaked~out~of~the~figure.}}
 \ExplSyntaxOff
 \end{dimensionalmodel}
+\begin{dimensionalmodel}
+\input{dimensional-olap-model.tex}
+\diagramfit{\DimView[cube=vendas,fork,cell size=1.7cm]{cube}}
+\diagramfit{\DimView[cube=vendas,label style=sloped]{cube}}
+\diagramfit{\DimView[cube=vendas,label style=inline,values]{cube}}
+\diagramfit{\DimView[cube=vendas,label style=attached,fork=false]{cube}}
+\ExplSyntaxOn
+\bool_if:NT \l__dimensional_fork_bool {\OlapFail{Fork~leaked~out~of~the~figure.}}
+\str_if_eq:VnF \l__dimensional_labelstyle_tl {outside}
+  {\OlapFail{Label~style~leaked~out~of~the~figure.}}
+\ExplSyntaxOff
+\end{dimensionalmodel}
 \begin{tikzpicture}\node[draw=red]{Ordinary TikZ};\end{tikzpicture}
 \typeout{OLAP TEST cube profile passed}
 \end{document}
